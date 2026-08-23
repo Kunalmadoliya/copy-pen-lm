@@ -15,14 +15,16 @@ const app = express();
 const PORT = process.env.PORT || 8081;
 const clientUrl = process.env.CLIENT_URL || "http://localhost:3000"; // Default to localhost:3000 if CLIENT_URL is not set
 
-app.all(["/api/auth", "/api/auth/*splat"], toNodeHandler(auth));
-
 app.use(  
   cors({
     origin: clientUrl,
     credentials: true,
   }),
 );
+
+app.use(express.json({ limit: "10mb" }));
+
+app.all(["/api/auth", "/api/auth/*splat"], toNodeHandler(auth));
 
 app.get("/", (req, res) => {
   res.send("Hello, World!");

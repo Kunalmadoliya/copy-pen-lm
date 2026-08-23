@@ -60,9 +60,17 @@ export async function ensurePineconeIndex() {
 
     const client = getPineconeClient();
     const indexes = await client.listIndexes();
-    const exists = indexes.indexes?.some((index) => index.name === indexName);
+    const existingIndex = indexes.indexes?.find(
+        (index) => index.name === indexName,
+    );
 
-    if (!exists) {
+    if (existingIndex) {
+        if (existingIndex.dimension !== EMBEDDING_DIMENSIONS) {
+            throw new Error(
+                `Pinecone index "${indexName}" has dimension ${existingIndex.dimension}, but the application is configured for ${EMBEDDING_DIMENSIONS}.`,
+            );
+        }
+    } else {
         await client.createIndex({
             name: indexName,
             dimension: EMBEDDING_DIMENSIONS,

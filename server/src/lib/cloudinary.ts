@@ -3,7 +3,6 @@ import { v2 as cloudinary } from "cloudinary";
 import { ValidationError } from "../types/app-error.js";
 
 const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-const uploadPreset = process.env.CLOUDINARY_UPLOAD_PRESET ?? "vyrgb3u4";
 const apiKey = process.env.CLOUDINARY_API_KEY;
 const apiSecret = process.env.CLOUDINARY_API_SECRET;
 
@@ -48,7 +47,7 @@ export function getSignedCloudinaryDownloadUrl(
 }
 
 /**
- * Uploads a PDF buffer to Cloudinary using an unsigned upload preset.
+ * Uploads a PDF buffer to Cloudinary using the server's signed credentials.
  *
  * @param buffer - PDF file bytes from Multer
  * @param filename - Original filename (used in the multipart form)
@@ -60,39 +59,35 @@ export async function uploadPdfToCloudinary(
     buffer: Buffer,
     filename: string,
 ): Promise<CloudinaryUploadResult> {
-    if (!cloudName) {
+    if (!cloudName || !apiKey || !apiSecret) {
         throw new ValidationError("Cloudinary is not configured on the server");
     }
 
-    const form = new FormData();
-    form.append(
-        "file",
-        new Blob([new Uint8Array(buffer)], { type: "application/pdf" }),
-        filename,
-    );
-    form.append("upload_preset", uploadPreset);
-    form.append("folder", "chaibook/pdfs");
+    cloudinary.config({
+        cloud_name: cloudName,
+        api_key: apiKey,
+        api_secret: apiSecret,
+        secure: true,
+    });
 
-    const response = await fetch(
-        `https://api.cloudinary.com/v1_1/${cloudName}/raw/upload`,
-        { method: "POST", body: form },
-    );
+    const result = await new Promise<CloudinaryUploadResponse>((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+            {
+                resource_type: "raw",
+                folder: "chaibook/pdfs",
+            },
+            (error, uploaded) => {
+                if (error) {
+                    reject(error);
+                    return;
+                }
 
-    const result = (await response.json()) as CloudinaryUploadResponse;
+                resolve(uploaded as CloudinaryUploadResponse);
+            },
+        );
 
-    if (!response.ok) {
-        const message =
-            result.error?.message ??
-            `Cloudinary upload failed (${response.status})`;
-
-        if (response.status === 403) {
-            throw new ValidationError(
-                "Cloudinary rejected the upload. Check CLOUDINARY_UPLOAD_PRESET in server/.env matches an unsigned preset in your dashboard.",
-            );
-        }
-
-        throw new ValidationError(message);
-    }
+        uploadStream.end(buffer);
+    });
 
     return {
         secureUrl: result.secure_url,

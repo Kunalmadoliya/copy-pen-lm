@@ -3,10 +3,11 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import prisma from "./db.js"
 
 
-const clientUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
+const serverUrl = process.env.BETTER_AUTH_URL || "http://localhost:8081";
 
 export const auth = betterAuth({
-    baseUrl: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+    baseUrl: serverUrl,
     secret: process.env.BETTER_AUTH_SECRET || "super-secret",
     trustedOrigins: [clientUrl],
     database: prismaAdapter(prisma, {
