@@ -37,6 +37,19 @@ export type Memory = {
   source: "manual" | "learned";
 };
 
+export type Artifact = {
+  id: string;
+  workspaceId: string;
+  type: "SUMMARY" | "TAKEAWAYS" | "FLASHCARDS" | "QUIZ" | "MINDMAP" | "REPORT";
+  title: string;
+  content: Record<string, unknown> | null;
+  sourceIds: string[];
+  status: "PENDING" | "PROCESSING" | "READY" | "FAILED";
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type ApiErrorShape = {
   error: string;
   details?: Record<string, string[]>;
@@ -80,5 +93,7 @@ export const queryKeys = {
   workspace: (id: string) => ["workspaces", id] as const,
   sources: (workspaceId: string, filters: Record<string, string>) => ["workspaces", workspaceId, "sources", filters] as const,
   source: (workspaceId: string, sourceId: string) => ["workspaces", workspaceId, "sources", sourceId] as const,
+  conversations: (workspaceId: string) => ["workspaces", workspaceId, "conversations"] as const,
+  artifacts: (workspaceId: string) => ["workspaces", workspaceId, "artifacts"] as const,
   memory: ["memory"] as const,
 };

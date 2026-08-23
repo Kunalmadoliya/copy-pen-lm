@@ -22,6 +22,7 @@ import {
     buildChatSystemPrompt,
     retrieveWorkspaceContext,
 } from "../lib/rag/retrieve.js";
+import { findSourcesByWorkspaceId } from "../repository/source.repository.js";
 import {
     createConversationRecord,
     findConversationByIdAndWorkspaceId,
@@ -235,9 +236,10 @@ export async function streamWorkspaceChat(
         content: userText,
     });
 
-    const [retrievedChunks, userMemories] = await Promise.all([
+    const [retrievedChunks, userMemories, workspaceSources] = await Promise.all([
         retrieveWorkspaceContext(workspaceId, userText),
         searchUserMemories(userId, userText),
+        findSourcesByWorkspaceId(workspaceId),
     ]);
 
     const citations = retrievedChunks.map((chunk) => ({
@@ -255,6 +257,11 @@ export async function streamWorkspaceChat(
         conversationSummary: conversation.summary,
         userMemories: userMemories.map((memory) => memory.memory),
         webSearchEnabled,
+        workspaceSources: workspaceSources.map((s) => ({
+            title: s.title,
+            type: s.type,
+            status: s.status,
+        })),
     });
 
     const contextMessages =

@@ -42,11 +42,17 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  nativeButton,
+  render,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
+      // When rendering as a non-<button> element (e.g. <a> or Next.js <Link>),
+      // nativeButton must be false to avoid a Base UI accessibility warning.
+      nativeButton={render ? false : (nativeButton ?? true)}
+      render={render}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

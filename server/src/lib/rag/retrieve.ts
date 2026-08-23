@@ -65,11 +65,18 @@ export async function retrieveWorkspaceContext(
 
 export type UserMemoryContext = string;
 
+export type WorkspaceSource = {
+    title: string;
+    type: string;
+    status: string;
+};
+
 export function buildChatSystemPrompt(input: {
     chunks: RetrievedChunk[];
     conversationSummary?: string | null;
     userMemories?: UserMemoryContext[];
     webSearchEnabled?: boolean;
+    workspaceSources?: WorkspaceSource[];
 }) {
     const sections: string[] = [
         "You are Chaibook, an assistant that helps users learn from their workspace sources.",
@@ -80,6 +87,23 @@ export function buildChatSystemPrompt(input: {
             "You have access to a web_search tool for up-to-date information outside the workspace.",
             "Use it when the user asks about recent events or topics not covered by their sources.",
             "Cite web results inline using [W1], [W2], etc. matching the web result blocks.",
+        );
+    }
+
+    // Always inject the workspace source manifest so the model can answer
+    // meta-questions like "what have I uploaded?" even when similarity
+    // retrieval returns nothing.
+    if (input.workspaceSources && input.workspaceSources.length > 0) {
+        const manifest = input.workspaceSources
+            .map((s) => `- "${s.title}" (${s.type}, status: ${s.status})`)
+            .join("\n");
+        sections.push(
+            "Sources in this workspace (always use this list when the user asks what they have uploaded or what sources exist):",
+            manifest,
+        );
+    } else if (input.workspaceSources) {
+        sections.push(
+            "This workspace currently has no sources uploaded.",
         );
     }
 

@@ -25,6 +25,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { AuthActions } from "@/components/auth-actions";
 import {
   HoverCard,
   HoverCardContent,
@@ -219,16 +220,7 @@ function MobileNav() {
             <ChevronRight className="size-4 text-muted-foreground" />
           </a>
           <div className="mt-5 grid gap-2 border-t border-border pt-5">
-            <Button render={<a href="/sign-in" />} className="h-11">
-              Get started free <ArrowUpRight />
-            </Button>
-            <Button
-              render={<a href="/sign-in" />}
-              variant="outline"
-              className="h-11"
-            >
-              Sign in
-            </Button>
+            <AuthActions />
           </div>
         </nav>
       </SheetContent>
@@ -362,11 +354,8 @@ export default function Home() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-10">
           <Brand />
           <DesktopNav />
-          <div className="hidden items-center gap-2 md:flex">
-            <Button render={<a href="/sign-in" />} variant="ghost">
-              Sign in
-            </Button>
-            <Button render={<a href="/sign-in" />}>Get started</Button>
+          <div className="hidden md:block">
+            <AuthActions />
           </div>
           <div className="md:hidden">
             <MobileNav />

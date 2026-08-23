@@ -2,7 +2,7 @@ import { Firecrawl } from 'firecrawl';
 import { ValidationError } from "../types/app-error.js";
 
 export async function scrapeWebsite(url: string) {
-    const apiKey = process.env.FIRECRAWL_API_KEY;
+    const apiKey = process.env.FIRECRAWL_API_KEY?.trim();
 
     if (!apiKey) {
         throw new ValidationError("Firecrawl is not configured on the server");
