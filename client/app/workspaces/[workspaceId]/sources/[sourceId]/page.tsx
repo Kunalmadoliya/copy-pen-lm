@@ -3,13 +3,20 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleAlert, FileCode2, FileText, Globe2, LoaderCircle, Play, Trash2, Type } from "lucide-react";
+import {
+  ArrowLeft,
+  CircleAlert,
+  FileCode2,
+  FileText,
+  Globe2,
+  LoaderCircle,
+  Play,
+  Trash2,
+  Type,
+} from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Button, EmptyState, ErrorNote, StatusTag } from "@/components/kit";
 import { apiFetch, queryKeys, type Source, type SourceType } from "@/lib/api";
 
 const sourceIcons: Record<SourceType, typeof FileText> = {
@@ -20,49 +27,171 @@ const sourceIcons: Record<SourceType, typeof FileText> = {
   MARKDOWN: FileCode2,
 };
 
+const sourceLabels: Record<SourceType, string> = {
+  PDF: "PDF",
+  WEBSITE: "Website",
+  YOUTUBE: "YouTube video",
+  TEXT: "Notes",
+  MARKDOWN: "Markdown notes",
+};
+
 export default function SourceDetailPage() {
-  const { workspaceId, sourceId } = useParams<{ workspaceId: string; sourceId: string }>();
+  const { workspaceId, sourceId } = useParams<{
+    workspaceId: string;
+    sourceId: string;
+  }>();
   const queryClient = useQueryClient();
   const source = useQuery({
     queryKey: queryKeys.source(workspaceId, sourceId),
-    queryFn: () => apiFetch<Source>(`/api/workspaces/${workspaceId}/sources/${sourceId}`),
+    queryFn: () =>
+      apiFetch<Source>(`/api/workspaces/${workspaceId}/sources/${sourceId}`),
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       return status === "PENDING" || status === "PROCESSING" ? 3000 : false;
     },
   });
   const remove = useMutation({
-    mutationFn: () => apiFetch<void>(`/api/workspaces/${workspaceId}/sources/${sourceId}`, { method: "DELETE" }),
+    mutationFn: () =>
+      apiFetch<void>(`/api/workspaces/${workspaceId}/sources/${sourceId}`, {
+        method: "DELETE",
+      }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["workspaces", workspaceId, "sources"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["workspaces", workspaceId, "sources"],
+      });
       window.location.href = `/workspaces/${workspaceId}`;
     },
   });
 
+  const back = (
+    <Link
+      href={`/workspaces/${workspaceId}`}
+      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg text-sm text-pencil hover:text-graphite"
+    >
+      <ArrowLeft className="size-4" /> Back to workspace
+    </Link>
+  );
+
   if (source.isPending) {
-    return <AppShell workspaceId={workspaceId}><div className="grid min-h-[calc(100vh-4rem)] place-items-center"><LoaderCircle className="size-7 animate-spin text-primary" /></div></AppShell>;
+    return (
+      <AppShell workspaceId={workspaceId}>
+        <div className="grid min-h-[calc(100vh-4rem)] place-items-center">
+          <LoaderCircle className="size-7 animate-spin text-ink" />
+        </div>
+      </AppShell>
+    );
   }
   if (source.isError) {
-    return <AppShell workspaceId={workspaceId}><div className="mx-auto max-w-3xl p-5 sm:p-8"><Card className="border-destructive/30"><CardHeader><CardTitle>Source unavailable</CardTitle><CardDescription>{source.error.message}</CardDescription></CardHeader></Card></div></AppShell>;
+    return (
+      <AppShell workspaceId={workspaceId}>
+        <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8">
+          {back}
+          <ErrorNote
+            className="mt-6"
+            title="This source couldn't be opened."
+            message={source.error.message}
+          />
+        </div>
+      </AppShell>
+    );
   }
 
   const data = source.data;
   const Icon = sourceIcons[data.type];
-  const processingError = typeof data.metadata?.processingError === "string" ? data.metadata.processingError : null;
+  const processingError =
+    typeof data.metadata?.processingError === "string"
+      ? data.metadata.processingError
+      : null;
+
   return (
     <AppShell workspaceId={workspaceId}>
-      <div className="mx-auto max-w-4xl p-5 sm:p-8">
-        <Button render={<Link href={`/workspaces/${workspaceId}`} />} variant="ghost" className="-ml-3 mb-6"><ArrowLeft /> Back to workspace</Button>
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-          <div className="flex min-w-0 items-start gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Icon /></div>
-            <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-primary">{data.type} source</p><h1 className="mt-1 wrap-break-word font-heading text-3xl font-semibold tracking-tight">{data.title}</h1>{data.url && <a className="mt-2 block wrap-break-word text-sm text-muted-foreground underline underline-offset-4" href={data.url} target="_blank" rel="noreferrer">{data.url}</a>}</div>
+      <div className="mx-auto max-w-4xl px-5 py-6 sm:px-8 sm:py-8">
+        {back}
+        <header className="mt-6 flex flex-col justify-between gap-5 border-b border-line pb-6 sm:flex-row sm:items-start">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm text-pencil">
+              <Icon className="size-4 text-ink" />
+              {sourceLabels[data.type]}
+              <StatusTag status={data.status} />
+            </p>
+            <h1 className="mt-2 wrap-break-word font-heading text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+              {data.title}
+            </h1>
+            {data.url && (
+              <a
+                className="mt-2 block wrap-break-word text-sm text-pencil underline decoration-line underline-offset-4 hover:text-ink"
+                href={data.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {data.url}
+              </a>
+            )}
           </div>
-          <Button variant="destructive" disabled={remove.isPending} onClick={() => { if (window.confirm("Delete this source?")) remove.mutate(); }}><Trash2 /> Delete source</Button>
-        </div>
-        <div className="mt-8 flex items-center gap-3"><Badge variant={data.status === "FAILED" ? "destructive" : "outline"}>{data.status}</Badge>{data.status === "PROCESSING" && <LoaderCircle className="size-4 animate-spin text-muted-foreground" />}</div>
-        {processingError && <div className="mt-6 flex gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"><CircleAlert className="size-5 shrink-0" /><p>{processingError}</p></div>}
-        {data.content ? <Card className="mt-8"><CardHeader><CardTitle>Source content</CardTitle><CardDescription>Use this material in chat and study tools.</CardDescription></CardHeader><CardContent><pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap wrap-break-word font-mono text-sm leading-7 text-muted-foreground">{data.content}</pre></CardContent></Card> : <Empty className="mt-8 min-h-64 border border-dashed"><EmptyHeader><EmptyMedia variant="icon"><FileText /></EmptyMedia><EmptyTitle>Content is being prepared</EmptyTitle><EmptyDescription>This source will be available when processing reaches Ready.</EmptyDescription></EmptyHeader></Empty>}
+          <Button
+            variant="danger"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Delete this source? Answers and study material won't be able to cite it any more.",
+                )
+              )
+                remove.mutate();
+            }}
+          >
+            <Trash2 /> Delete source
+          </Button>
+        </header>
+
+        {processingError && (
+          <div
+            role="alert"
+            className="mt-6 flex gap-3 rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger"
+          >
+            <CircleAlert className="size-5 shrink-0" />
+            <p>{processingError}</p>
+          </div>
+        )}
+        {remove.error && (
+          <p role="alert" className="mt-4 text-sm text-danger">
+            {remove.error.message}
+          </p>
+        )}
+
+        {data.content ? (
+          <article className="margin-rule mt-8 rounded-sm border border-line bg-sheet [--margin-x:2.75rem]">
+            <pre className="ruled max-h-[65vh] overflow-auto whitespace-pre-wrap wrap-break-word py-[0.4rem] pl-16 pr-6 font-sans text-[0.95rem] leading-8 text-graphite [--ruling:2rem]">
+              {data.content}
+            </pre>
+          </article>
+        ) : (
+          <EmptyState
+            className="mt-8 min-h-64"
+            icon={
+              data.status === "FAILED" ? (
+                <CircleAlert />
+              ) : data.status === "READY" ? (
+                <Icon />
+              ) : (
+                <LoaderCircle className="animate-spin" />
+              )
+            }
+            title={
+              data.status === "FAILED"
+                ? "Nothing could be read from this source"
+                : data.status === "READY"
+                  ? "Ready to use in chat"
+                  : "Still reading this source"
+            }
+          >
+            {data.status === "FAILED"
+              ? "Delete it and try a different file or link."
+              : data.status === "READY"
+                ? "This source is indexed, so answers and study material can cite it. There's no text preview for it here."
+                : "The text will appear here once it shows Ready. This page updates by itself."}
+          </EmptyState>
+        )}
       </div>
     </AppShell>
   );

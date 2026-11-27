@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { BrandMark } from "@/components/kit";
 import { authClient } from "@/lib/auth-client";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -19,7 +19,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [pathname, router, session.data?.user, session.isPending]);
 
   if (session.isPending || !session.data?.user) {
-    return <div className="mx-auto flex min-h-screen max-w-6xl items-center justify-center p-6"><Skeleton className="h-40 w-full max-w-xl" /></div>;
+    return (
+      <div
+        className="grid min-h-screen place-items-center bg-paper"
+        aria-busy="true"
+        aria-label="Checking your sign-in"
+      >
+        <BrandMark className="size-10 animate-pulse" />
+      </div>
+    );
   }
 
   return children;

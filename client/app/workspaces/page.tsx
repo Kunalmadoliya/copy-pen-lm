@@ -3,20 +3,39 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, FolderOpen, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { FolderOpen, LoaderCircle, Plus, Trash2 } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Textarea } from "@/components/ui/textarea";
-import { apiFetch, ApiError, type ChatModel, type Workspace, queryKeys } from "@/lib/api";
+import {
+  Button,
+  EmptyState,
+  ErrorNote,
+  Field,
+  Input,
+  Modal,
+  PageHeader,
+  Select,
+  Skeleton,
+  Textarea,
+} from "@/components/kit";
+import {
+  apiFetch,
+  ApiError,
+  type ChatModel,
+  type Workspace,
+  queryKeys,
+} from "@/lib/api";
 
-function WorkspaceDialog() {
+/** Copy-cover colours. A workspace keeps the same one based on its id. */
+const covers = ["#2340a0", "#7a2e3a", "#23614a", "#8a5a1c", "#3d3f8f", "#4f5d2a"];
+
+function coverFor(id: string) {
+  let hash = 0;
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return covers[hash % covers.length];
+}
+
+function NewWorkspaceButton({ label = "New workspace" }: { label?: string }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -24,16 +43,231 @@ function WorkspaceDialog() {
   const [icon, setIcon] = useState("");
   const [model, setModel] = useState<ChatModel>("gpt-4o-mini");
   const mutation = useMutation({
-    mutationFn: () => apiFetch<Workspace>("/api/workspaces", { method: "POST", body: JSON.stringify({ title, description: description || undefined, icon: icon || undefined, defaultModel: model }) }),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: queryKeys.workspaces }); setOpen(false); setTitle(""); setDescription(""); setIcon(""); },
+    mutationFn: () =>
+      apiFetch<Workspace>("/api/workspaces", {
+        method: "POST",
+        body: JSON.stringify({
+          title,
+          description: description || undefined,
+          icon: icon || undefined,
+          defaultModel: model,
+        }),
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.workspaces });
+      setOpen(false);
+      setTitle("");
+      setDescription("");
+      setIcon("");
+    },
   });
   const error = mutation.error instanceof ApiError ? mutation.error : null;
-  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger render={<Button><Plus /> New workspace</Button>} /><DialogContent><DialogHeader><DialogTitle>Create a workspace</DialogTitle><DialogDescription>Keep one subject, course, or project in its own space.</DialogDescription></DialogHeader><div className="grid gap-4"><div className="grid gap-2"><Label htmlFor="workspace-title">Title</Label><Input id="workspace-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Organic chemistry" maxLength={120} /></div><div className="grid gap-2"><Label htmlFor="workspace-description">Description</Label><Textarea id="workspace-description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What are you studying?" maxLength={500} /></div><div className="grid grid-cols-2 gap-3"><div className="grid gap-2"><Label htmlFor="workspace-icon">Icon</Label><Input id="workspace-icon" value={icon} onChange={(event) => setIcon(event.target.value)} placeholder="BIO" maxLength={8} /></div><div className="grid gap-2"><Label htmlFor="workspace-model">Model</Label><NativeSelect id="workspace-model" value={model} onChange={(event) => setModel(event.target.value as ChatModel)}><NativeSelectOption value="gpt-4o-mini">GPT-4o mini</NativeSelectOption><NativeSelectOption value="gpt-4o">GPT-4o</NativeSelectOption></NativeSelect></div></div>{error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}</div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button disabled={!title.trim() || mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending && <LoaderCircle className="animate-spin" />} Create workspace</Button></DialogFooter></DialogContent></Dialog>;
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>
+        <Plus /> {label}
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Create a workspace"
+        description="One subject, course or project per workspace keeps answers focused."
+      >
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (title.trim() && !mutation.isPending) mutation.mutate();
+          }}
+        >
+          <Field label="Subject or title" htmlFor="workspace-title">
+            <Input
+              id="workspace-title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="e.g. Organic chemistry"
+              maxLength={120}
+              autoFocus
+            />
+          </Field>
+          <Field label="What are you studying?" htmlFor="workspace-description" optional>
+            <Textarea
+              id="workspace-description"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Semester 5 end-term, units 1 to 4"
+              maxLength={500}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Short label" htmlFor="workspace-icon" optional hint="Up to 8 characters">
+              <Input
+                id="workspace-icon"
+                value={icon}
+                onChange={(event) => setIcon(event.target.value)}
+                placeholder="CHEM"
+                maxLength={8}
+              />
+            </Field>
+            <Field label="AI model" htmlFor="workspace-model" hint="Mini is faster; 4o is more careful">
+              <Select
+                id="workspace-model"
+                value={model}
+                onChange={(event) => setModel(event.target.value as ChatModel)}
+              >
+                <option value="gpt-4o-mini">GPT-4o mini</option>
+                <option value="gpt-4o">GPT-4o</option>
+              </Select>
+            </Field>
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error.message}
+            </p>
+          )}
+          <div className="mt-2 flex justify-end gap-2 border-t border-line pt-4">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!title.trim() || mutation.isPending}>
+              {mutation.isPending && <LoaderCircle className="animate-spin" />}
+              Create workspace
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
+function WorkspaceCover({
+  workspace,
+  onDelete,
+  deleting,
+}: {
+  workspace: Workspace;
+  onDelete: () => void;
+  deleting: boolean;
+}) {
+  const cover = coverFor(workspace.id);
+  return (
+    <li className="group relative">
+      <Link
+        href={`/workspaces/${workspace.id}`}
+        className="relative flex h-60 flex-col justify-between overflow-hidden rounded-r-lg rounded-l-sm p-5 text-white shadow-[0_18px_36px_-24px_rgb(15_21_41/0.7)] transition-transform duration-200 group-hover:-translate-y-1 focus-visible:-translate-y-1"
+        style={{ backgroundColor: cover }}
+      >
+        {/* spine */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-3 bg-black/20"
+        />
+        <span className="ml-3 font-heading text-sm font-bold tracking-wide text-white/80">
+          {workspace.icon || workspace.title.slice(0, 3).toUpperCase()}
+        </span>
+
+        {/* name label sticker */}
+        <span className="ml-3 block rounded-md bg-[#fbfcfe] px-4 py-3 text-[#1e2230] shadow-sm">
+          <span className="flex items-baseline gap-2 border-b border-[#d5e1f3] pb-1">
+            <span className="text-[11px] text-[#5b6276]">Subject</span>
+            <span className="ink-hand line-clamp-1 text-lg leading-7 text-[#2340a0]">
+              {workspace.title}
+            </span>
+          </span>
+          <span className="mt-1.5 line-clamp-2 block min-h-10 text-xs leading-5 text-[#5b6276]">
+            {workspace.description || "No description yet"}
+          </span>
+        </span>
+      </Link>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Delete ${workspace.title}`}
+        disabled={deleting}
+        onClick={onDelete}
+        className="absolute right-3 top-3 text-white/70 opacity-0 hover:bg-white/15 hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        <Trash2 />
+      </Button>
+    </li>
+  );
 }
 
 export default function WorkspacesPage() {
   const queryClient = useQueryClient();
-  const workspaces = useQuery({ queryKey: queryKeys.workspaces, queryFn: () => apiFetch<Workspace[]>("/api/workspaces") });
-  const deleteMutation = useMutation({ mutationFn: (id: string) => apiFetch<void>(`/api/workspaces/${id}`, { method: "DELETE" }), onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.workspaces }) });
-  return <AppShell><div className="mx-auto max-w-7xl p-5 sm:p-8"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="text-sm font-semibold uppercase tracking-wider text-primary">Your study spaces</p><h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Workspaces</h1><p className="mt-2 text-muted-foreground">Bring sources together, then ask better questions.</p></div><WorkspaceDialog /></div>{workspaces.isPending && <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><div className="h-52 animate-pulse rounded-3xl bg-muted" /><div className="h-52 animate-pulse rounded-3xl bg-muted" /></div>}{workspaces.isError && <Card className="mt-10 border-destructive/30"><CardContent className="p-6"><p className="font-medium">Could not load workspaces.</p><p className="mt-1 text-sm text-muted-foreground">{workspaces.error.message}</p><Button className="mt-4" variant="outline" onClick={() => workspaces.refetch()}>Try again</Button></CardContent></Card>}{workspaces.isSuccess && workspaces.data.length === 0 && <Empty className="mt-10 min-h-80 border border-dashed border-border bg-background"><EmptyHeader><EmptyMedia variant="icon"><FolderOpen /></EmptyMedia><EmptyTitle>Create your first workspace</EmptyTitle><EmptyDescription>Start with a subject or project, then add the sources you want to understand.</EmptyDescription></EmptyHeader><WorkspaceDialog /></Empty>}{workspaces.isSuccess && workspaces.data.length > 0 && <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{workspaces.data.map((workspace) => <Card key={workspace.id} className="group border-border bg-background transition-transform hover:-translate-y-1"><CardHeader><div className="flex items-start justify-between gap-3"><div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 font-heading font-semibold text-primary">{workspace.icon || workspace.title.slice(0, 1).toUpperCase()}</div><Button variant="ghost" size="icon" aria-label={`Delete ${workspace.title}`} onClick={() => { if (window.confirm(`Delete ${workspace.title}?`)) deleteMutation.mutate(workspace.id); }}><Trash2 className="size-4" /></Button></div><CardTitle className="mt-2 line-clamp-1">{workspace.title}</CardTitle><CardDescription className="line-clamp-2 min-h-10">{workspace.description || "No description yet."}</CardDescription></CardHeader><CardContent><Button render={<Link href={`/workspaces/${workspace.id}`} />} variant="outline" className="w-full">Open workspace <ArrowRight /></Button></CardContent></Card>)}</div>}</div></AppShell>;
+  const workspaces = useQuery({
+    queryKey: queryKeys.workspaces,
+    queryFn: () => apiFetch<Workspace[]>("/api/workspaces"),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<void>(`/api/workspaces/${id}`, { method: "DELETE" }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.workspaces }),
+  });
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+        <PageHeader
+          title="Workspaces"
+          description="One per subject. Open one to add sources, ask questions and make revision material."
+          action={<NewWorkspaceButton />}
+        />
+        {workspaces.isPending && (
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <Skeleton className="h-60" />
+            <Skeleton className="h-60" />
+            <Skeleton className="hidden h-60 lg:block" />
+          </div>
+        )}
+        {workspaces.isError && (
+          <ErrorNote
+            className="mt-10"
+            title="Workspaces didn't load."
+            message={workspaces.error.message}
+            action={
+              <Button variant="outline" onClick={() => workspaces.refetch()}>
+                Try again
+              </Button>
+            }
+          />
+        )}
+        {workspaces.isSuccess && workspaces.data.length === 0 && (
+          <EmptyState
+            className="mt-10 min-h-80"
+            icon={<FolderOpen />}
+            title="Make your first workspace"
+            action={<NewWorkspaceButton label="Create workspace" />}
+          >
+            Start with the subject you have an exam in next, then add the notes
+            and lectures for it.
+          </EmptyState>
+        )}
+        {workspaces.isSuccess && workspaces.data.length > 0 && (
+          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {workspaces.data.map((workspace) => (
+              <WorkspaceCover
+                key={workspace.id}
+                workspace={workspace}
+                deleting={deleteMutation.isPending}
+                onDelete={() => {
+                  if (
+                    window.confirm(
+                      `Delete "${workspace.title}"? Its sources, chats and study material will be deleted too.`,
+                    )
+                  )
+                    deleteMutation.mutate(workspace.id);
+                }}
+              />
+            ))}
+          </ul>
+        )}
+        {deleteMutation.error && (
+          <p role="alert" className="mt-4 text-sm text-danger">
+            {deleteMutation.error.message}
+          </p>
+        )}
+      </div>
+    </AppShell>
+  );
 }

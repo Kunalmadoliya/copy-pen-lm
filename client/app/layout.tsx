@@ -1,46 +1,39 @@
-import type {Metadata} from "next";
-import {Geist, Geist_Mono, Inter} from "next/font/google";
+import type { Metadata } from "next";
+import { Kalam, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
-import {cn} from "@/lib/utils";
-import {ThemeProvider} from "@/components/providers/theme-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import QueryProvider from "@/components/providers/query-provider";
 
-const inter = Inter({subsets: ["latin"], variable: "--font-sans"});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
+  variable: "--font-schibsted",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const kalam = Kalam({
   subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-kalam",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "CopyPenLM | Understand your sources",
-  description: "An AI learning workspace for grounded answers and focused study.",
+  title: "Copy Pen LM | Ask your notes, get the page number",
+  description:
+    "Put your PDFs, lecture videos, articles and notes in one workspace. Ask questions, get answers that cite your sources, and make flashcards and quizzes from them.",
 };
 
-export default function RootLayout({children}: LayoutProps<"/">) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(
-        "h-full",
-        "antialiased",
-        geistSans.variable,
-        geistMono.variable,
-        "font-sans",
-        inter.variable,
-      )}
+      className={`${schibsted.variable} ${kalam.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        {" "}
+      <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >

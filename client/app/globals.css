@@ -1,145 +1,256 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Copy Pen LM design tokens.
+ * The look comes from a student's ruled exam copy: paper, ballpoint-blue ink,
+ * a red margin rule, and yellow highlighter on whatever has a citation.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-background: var(--paper);
+  --color-foreground: var(--graphite);
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-graphite: var(--graphite);
+  --color-pencil: var(--pencil);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-on-ink: var(--on-ink);
+  --color-rule: var(--rule);
+  --color-line: var(--line);
+  --color-margin: var(--margin);
+  --color-highlight: var(--highlight);
+  --color-wash: var(--wash);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-done: var(--done);
+  --color-done-soft: var(--done-soft);
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-kalam), "Segoe Print", cursive;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.148 0.004 228.8);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.148 0.004 228.8);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.148 0.004 228.8);
-  --primary: oklch(0.553 0.195 38.402);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.963 0.002 197.1);
-  --muted-foreground: oklch(0.56 0.021 213.5);
-  --accent: oklch(0.963 0.002 197.1);
-  --accent-foreground: oklch(0.218 0.008 223.9);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.925 0.005 214.3);
-  --input: oklch(0.925 0.005 214.3);
-  --ring: oklch(0.723 0.014 214.4);
-  --chart-1: oklch(0.785 0.115 274.713);
-  --chart-2: oklch(0.585 0.233 277.117);
-  --chart-3: oklch(0.511 0.262 276.966);
-  --chart-4: oklch(0.457 0.24 277.023);
-  --chart-5: oklch(0.398 0.195 277.366);
-  --radius: 0.875rem;
-  --sidebar: oklch(0.987 0.002 197.1);
-  --sidebar-foreground: oklch(0.148 0.004 228.8);
-  --sidebar-primary: oklch(0.646 0.222 41.116);
-  --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
-  --sidebar-accent: oklch(0.963 0.002 197.1);
-  --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
-  --sidebar-border: oklch(0.925 0.005 214.3);
-  --sidebar-ring: oklch(0.723 0.014 214.4);
+  --paper: #fbfcfe;
+  --sheet: #ffffff;
+  --graphite: #1e2230;
+  --pencil: #5b6276;
+  --ink: #2340a0;
+  --ink-soft: #e8edfa;
+  --on-ink: #ffffff;
+  --rule: #d5e1f3;
+  --line: #dde3ee;
+  --margin: #e0574f;
+  --highlight: #fce96a;
+  --wash: #f2f4f9;
+  --danger: #c0352b;
+  --danger-soft: #fdeceb;
+  --done: #1d7a4f;
+  --done-soft: #e5f4ec;
+  /* Highlighter-pen cursors; hotspot is the chisel tip. */
+  --cursor-pen: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'32'%20height%3D'32'%20viewBox%3D'0%200%2032%2032'%3E%3Cg%20transform%3D'translate(3%2029)%20rotate(-45)'%20stroke%3D'%23FFFFFF'%20stroke-width%3D'3.2'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M0%20-1.6%20L5.5%20-3.6%20L5.5%203.6%20L0%202.2%20Z'%20fill%3D'%23E9B800'%2F%3E%3Crect%20x%3D'5.5'%20y%3D'-4.2'%20width%3D'3'%20height%3D'8.4'%20fill%3D'%231E2230'%2F%3E%3Crect%20x%3D'8.5'%20y%3D'-5'%20width%3D'19'%20height%3D'10'%20rx%3D'1.6'%20fill%3D'%23FCE96A'%2F%3E%3Crect%20x%3D'27.5'%20y%3D'-5'%20width%3D'6.5'%20height%3D'10'%20rx%3D'2'%20fill%3D'%232340A0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(3%2029)%20rotate(-45)'%20stroke%3D'%231E2230'%20stroke-width%3D'1.1'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M0%20-1.6%20L5.5%20-3.6%20L5.5%203.6%20L0%202.2%20Z'%20fill%3D'%23E9B800'%2F%3E%3Crect%20x%3D'5.5'%20y%3D'-4.2'%20width%3D'3'%20height%3D'8.4'%20fill%3D'%231E2230'%2F%3E%3Crect%20x%3D'8.5'%20y%3D'-5'%20width%3D'19'%20height%3D'10'%20rx%3D'1.6'%20fill%3D'%23FCE96A'%2F%3E%3Crect%20x%3D'27.5'%20y%3D'-5'%20width%3D'6.5'%20height%3D'10'%20rx%3D'2'%20fill%3D'%232340A0'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 3 29, auto;
+  --cursor-pen-point: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'32'%20height%3D'32'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20x%3D'1'%20y%3D'27.6'%20width%3D'14'%20height%3D'3.6'%20rx%3D'1'%20fill%3D'%23FCE96A'%20fill-opacity%3D'0.95'%20stroke%3D'%23FFFFFF'%20stroke-width%3D'0.8'%2F%3E%3Cg%20transform%3D'translate(3%2029)%20rotate(-45)'%20stroke%3D'%23FFFFFF'%20stroke-width%3D'3.2'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M0%20-1.6%20L5.5%20-3.6%20L5.5%203.6%20L0%202.2%20Z'%20fill%3D'%23E9B800'%2F%3E%3Crect%20x%3D'5.5'%20y%3D'-4.2'%20width%3D'3'%20height%3D'8.4'%20fill%3D'%231E2230'%2F%3E%3Crect%20x%3D'8.5'%20y%3D'-5'%20width%3D'19'%20height%3D'10'%20rx%3D'1.6'%20fill%3D'%23FCE96A'%2F%3E%3Crect%20x%3D'27.5'%20y%3D'-5'%20width%3D'6.5'%20height%3D'10'%20rx%3D'2'%20fill%3D'%232340A0'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'translate(3%2029)%20rotate(-45)'%20stroke%3D'%231E2230'%20stroke-width%3D'1.1'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M0%20-1.6%20L5.5%20-3.6%20L5.5%203.6%20L0%202.2%20Z'%20fill%3D'%23E9B800'%2F%3E%3Crect%20x%3D'5.5'%20y%3D'-4.2'%20width%3D'3'%20height%3D'8.4'%20fill%3D'%231E2230'%2F%3E%3Crect%20x%3D'8.5'%20y%3D'-5'%20width%3D'19'%20height%3D'10'%20rx%3D'1.6'%20fill%3D'%23FCE96A'%2F%3E%3Crect%20x%3D'27.5'%20y%3D'-5'%20width%3D'6.5'%20height%3D'10'%20rx%3D'2'%20fill%3D'%232340A0'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 3 29, pointer;
+  color-scheme: light;
 }
 
 .dark {
-  --background: oklch(0.148 0.004 228.8);
-  --foreground: oklch(0.987 0.002 197.1);
-  --card: oklch(0.218 0.008 223.9);
-  --card-foreground: oklch(0.987 0.002 197.1);
-  --popover: oklch(0.218 0.008 223.9);
-  --popover-foreground: oklch(0.987 0.002 197.1);
-  --primary: oklch(0.47 0.157 37.304);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.275 0.011 216.9);
-  --muted-foreground: oklch(0.723 0.014 214.4);
-  --accent: oklch(0.275 0.011 216.9);
-  --accent-foreground: oklch(0.987 0.002 197.1);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.56 0.021 213.5);
-  --chart-1: oklch(0.785 0.115 274.713);
-  --chart-2: oklch(0.585 0.233 277.117);
-  --chart-3: oklch(0.511 0.262 276.966);
-  --chart-4: oklch(0.457 0.24 277.023);
-  --chart-5: oklch(0.398 0.195 277.366);
-  --sidebar: oklch(0.218 0.008 223.9);
-  --sidebar-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-primary: oklch(0.705 0.213 47.604);
-  --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
-  --sidebar-accent: oklch(0.275 0.011 216.9);
-  --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.56 0.021 213.5);
+  --paper: #0f1529;
+  --sheet: #151d36;
+  --graphite: #e7ebf6;
+  --pencil: #9aa4c2;
+  --ink: #9cb2ff;
+  --ink-soft: #1f2b52;
+  --on-ink: #0d1430;
+  --rule: rgb(156 178 255 / 0.13);
+  --line: rgb(231 235 246 / 0.1);
+  --margin: #e8726b;
+  --highlight: #e9d24a;
+  --wash: #1a2341;
+  --danger: #f08a82;
+  --danger-soft: rgb(240 138 130 / 0.12);
+  --done: #6fd3a0;
+  --done-soft: rgb(111 211 160 / 0.12);
+  color-scheme: dark;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  button:not(:disabled), [role="button"]:not(:disabled) {
-    cursor: pointer;
+    border-color: var(--line);
   }
   html {
-    @apply font-sans;
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--paper);
+    color: var(--graphite);
+    font-feature-settings: "ss01", "tnum" 0;
+  }
+  ::selection {
+    background: var(--highlight);
+    color: #1e2230;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  /* The whole app uses a highlighter pen as its cursor. */
+  html {
+    cursor: var(--cursor-pen);
+  }
+  a[href],
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="menuitem"],
+  label[for],
+  select:not(:disabled),
+  summary,
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"] {
+    cursor: var(--cursor-pen-point);
+  }
+  /* Typing still gets the normal text cursor, so it's clear where text goes. */
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
+  }
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  dialog::backdrop {
+    background: rgb(15 21 41 / 0.45);
   }
 }
 
-@keyframes rise-in {
+@layer components {
+  /* Notebook ruling. Set --ruling to change line spacing. */
+  .ruled {
+    --ruling: 2rem;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--ruling) - 1px),
+      var(--rule) calc(var(--ruling) - 1px),
+      var(--rule) var(--ruling)
+    );
+  }
+
+  /* The red margin line on the left of every copy page. */
+  .margin-rule {
+    position: relative;
+  }
+  .margin-rule::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--margin-x, 3.25rem);
+    width: 1px;
+    background: var(--margin);
+    opacity: 0.75;
+    pointer-events: none;
+  }
+  .margin-rule::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--margin-x, 3.25rem) + 3px);
+    width: 1px;
+    background: var(--margin);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  /* Highlighter stroke for cited text. Add .hl-sweep to animate it in once. */
+  .hl {
+    background-image: linear-gradient(
+      100deg,
+      transparent 0.2em,
+      color-mix(in srgb, var(--highlight) 85%, transparent) 0.35em,
+      color-mix(in srgb, var(--highlight) 70%, transparent) 96%,
+      transparent
+    );
+    background-repeat: no-repeat;
+    background-size: 100% 0.9em;
+    background-position: 0 88%;
+    padding: 0 0.12em;
+    margin: 0 -0.12em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .dark .hl {
+    color: #1e2230;
+    background-size: 100% 1.25em;
+    background-position: 0 70%;
+  }
+  .hl-sweep {
+    animation: hl-sweep 700ms cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+
+  /* Handwritten ink (used only for things a student would write by hand). */
+  .ink-hand {
+    font-family: var(--font-hand);
+    color: var(--ink);
+  }
+}
+
+/* Keep Tailwind's cursor utilities on-theme. */
+@layer utilities {
+  .cursor-pointer {
+    cursor: var(--cursor-pen-point);
+  }
+  .cursor-default {
+    cursor: var(--cursor-pen);
+  }
+}
+
+@keyframes hl-sweep {
+  from {
+    background-size: 0% 0.9em;
+  }
+  to {
+    background-size: 100% 0.9em;
+  }
+}
+
+@keyframes pop-in {
   from {
     opacity: 0;
-    transform: translateY(0.75rem);
+    transform: translateY(4px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
+  }
+}
+
+@keyframes slide-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes slide-from-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
   }
 }
 

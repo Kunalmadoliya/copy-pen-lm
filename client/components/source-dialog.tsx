@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import {
+  FileCode2,
   FileText,
   Globe2,
   LoaderCircle,
@@ -14,35 +15,47 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
-  Attachment,
-  AttachmentAction,
-  AttachmentContent,
-  AttachmentDescription,
-  AttachmentMedia,
-  AttachmentTitle,
-} from "@/components/ui/attachment";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
-import { apiFetch, ApiError, queryKeys, type Source } from "@/lib/api";
+  Button,
+  Field,
+  Input,
+  Modal,
+  Segmented,
+  Textarea,
+  type ButtonVariant,
+} from "@/components/kit";
+import { apiFetch, type Source } from "@/lib/api";
 
 type SourceMode = "TEXT" | "MARKDOWN" | "PDF" | "WEBSITE" | "YOUTUBE";
 
-export function SourceDialog({ workspaceId }: { workspaceId: string }) {
+const modes = [
+  { value: "PDF" as const, label: "PDF", icon: <Upload /> },
+  { value: "WEBSITE" as const, label: "Website", icon: <Globe2 /> },
+  { value: "YOUTUBE" as const, label: "YouTube", icon: <Play /> },
+  { value: "TEXT" as const, label: "Text", icon: <Type /> },
+  { value: "MARKDOWN" as const, label: "Markdown", icon: <FileCode2 /> },
+];
+
+const submitLabel: Record<SourceMode, string> = {
+  PDF: "Add PDF",
+  WEBSITE: "Add website",
+  YOUTUBE: "Add video",
+  TEXT: "Add notes",
+  MARKDOWN: "Add notes",
+};
+
+export function SourceDialog({
+  workspaceId,
+  variant = "ink",
+  className,
+}: {
+  workspaceId: string;
+  variant?: ButtonVariant;
+  className?: string;
+}) {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<SourceMode>("TEXT");
+  const [mode, setMode] = useState<SourceMode>("PDF");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [url, setUrl] = useState("");
@@ -77,102 +90,81 @@ export function SourceDialog({ workspaceId }: { workspaceId: string }) {
       setTitle("");
       setContent("");
       setUrl("");
-      setFile(null);
+      resetFile();
     },
   });
-  const error =
-    mutation.error instanceof ApiError ? mutation.error : mutation.error;
   const resetFile = () => {
     setFile(null);
     if (fileInput.current) fileInput.current.value = "";
   };
+  const canSubmit =
+    !mutation.isPending &&
+    (mode === "PDF"
+      ? Boolean(file)
+      : mode === "TEXT" || mode === "MARKDOWN"
+        ? Boolean(title.trim() && content.trim())
+        : Boolean(url.trim()));
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button>
-            <Plus /> Add source
-          </Button>
-        }
-      />
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Add a source</DialogTitle>
-          <DialogDescription>
-            Bring in material you want CopyPenLM to understand.
-          </DialogDescription>
-        </DialogHeader>
-        <Tabs
-          value={mode}
-          onValueChange={(value) => setMode(value as SourceMode)}
+    <>
+      <Button variant={variant} className={className} onClick={() => setOpen(true)}>
+        <Plus /> Add source
+      </Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Add a source"
+        description="Anything you add is read in the background. You can chat once it shows Ready."
+        className="sm:w-[min(94vw,38rem)]"
+      >
+        <form
+          className="grid gap-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (canSubmit) mutation.mutate();
+          }}
         >
-          <div className="-mx-1 overflow-x-auto px-1 pb-1">
-            <TabsList className="flex h-auto w-max min-w-full gap-1 rounded-2xl p-1">
-            <TabsTrigger value="TEXT" className="h-10 min-w-20 shrink-0 px-3 text-xs whitespace-nowrap">
-              <Type /> Text
-            </TabsTrigger>
-            <TabsTrigger value="MARKDOWN" className="h-10 min-w-28 shrink-0 px-3 text-xs whitespace-nowrap">
-              <FileText /> Markdown
-            </TabsTrigger>
-            <TabsTrigger value="PDF" className="h-10 min-w-20 shrink-0 px-3 text-xs whitespace-nowrap">
-              <Upload /> PDF
-            </TabsTrigger>
-            <TabsTrigger value="WEBSITE" className="h-10 min-w-24 shrink-0 px-3 text-xs whitespace-nowrap">
-              <Globe2 /> Website
-            </TabsTrigger>
-            <TabsTrigger value="YOUTUBE" className="h-10 min-w-24 shrink-0 px-3 text-xs whitespace-nowrap">
-              <Play /> YouTube
-            </TabsTrigger>
-            </TabsList>
-          </div>
-          <div className="mt-5">
-            <TabsContent value="TEXT">
-              <TextForm
-                title={title}
-                setTitle={setTitle}
-                content={content}
-                setContent={setContent}
-                placeholder="Paste your notes here..."
-              />
-            </TabsContent>
-            <TabsContent value="MARKDOWN">
-              <TextForm
-                title={title}
-                setTitle={setTitle}
-                content={content}
-                setContent={setContent}
-                placeholder="# Heading\n\nPaste Markdown here..."
-              />
-            </TabsContent>
-            <TabsContent value="PDF">
-              <div className="grid gap-3">
-                <Label>PDF file</Label>
+          <Segmented
+            label="Source type"
+            value={mode}
+            onChange={(value) => {
+              setMode(value);
+              mutation.reset();
+            }}
+            options={modes}
+          />
+
+          {mode === "PDF" && (
+            <div className="grid gap-4">
+              <div className="grid gap-1.5">
+                <span className="text-sm font-medium">PDF file</span>
                 {file ? (
-                  <Attachment state="idle" className="w-full">
-                    <AttachmentMedia>
-                      <FileText />
-                    </AttachmentMedia>
-                    <AttachmentContent>
-                      <AttachmentTitle>{file.name}</AttachmentTitle>
-                      <AttachmentDescription>
-                        {Math.round(file.size / 1024)} KB
-                      </AttachmentDescription>
-                    </AttachmentContent>
-                    <AttachmentAction
+                  <div className="flex items-center gap-3 rounded-lg border border-line bg-wash px-3 py-2.5">
+                    <FileText className="size-5 shrink-0 text-ink" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{file.name}</p>
+                      <p className="text-xs text-pencil">
+                        {Math.max(1, Math.round(file.size / 1024))} KB
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       aria-label="Remove selected PDF"
                       onClick={resetFile}
                     >
                       <X />
-                    </AttachmentAction>
-                  </Attachment>
+                    </Button>
+                  </div>
                 ) : (
                   <button
                     type="button"
                     onClick={() => fileInput.current?.click()}
-                    className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border bg-muted/40 px-5 text-sm text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+                    className="ruled flex min-h-36 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-graphite/25 px-5 text-sm text-pencil transition-colors hover:border-ink/50 hover:text-graphite"
                   >
-                    <Upload className="size-6 text-primary" />
-                    <span>Choose a PDF up to 10 MiB</span>
+                    <Upload className="size-6 text-ink" />
+                    <span className="font-medium text-graphite">Choose a PDF</span>
+                    <span className="text-xs">Up to 10 MB. Scanned pages without text won&rsquo;t work.</span>
                   </button>
                 )}
                 <input
@@ -180,157 +172,101 @@ export function SourceDialog({ workspaceId }: { workspaceId: string }) {
                   type="file"
                   accept="application/pdf"
                   className="sr-only"
+                  tabIndex={-1}
                   onChange={(event) => setFile(event.target.files?.[0] || null)}
                 />
-                <div className="grid gap-2">
-                  <Label htmlFor="pdf-title">
-                    Title{" "}
-                    <span className="font-normal text-muted-foreground">
-                      (optional)
-                    </span>
-                  </Label>
-                  <Input
-                    id="pdf-title"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder="Lecture notes"
-                    maxLength={200}
-                  />
-                </div>
               </div>
-            </TabsContent>
-            <TabsContent value="WEBSITE">
-              <UrlForm
-                label="Website URL"
-                value={url}
-                setValue={setUrl}
-                title={title}
-                setTitle={setTitle}
-                placeholder="https://example.com/article"
-              />
-            </TabsContent>
-            <TabsContent value="YOUTUBE">
-              <UrlForm
-                label="YouTube URL"
-                value={url}
-                setValue={setUrl}
-                title={title}
-                setTitle={setTitle}
-                placeholder="https://youtube.com/watch?v=..."
-              />
-            </TabsContent>
+              <Field label="Title" htmlFor="pdf-title" optional>
+                <Input
+                  id="pdf-title"
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="Unit 3 lecture notes"
+                  maxLength={200}
+                />
+              </Field>
+            </div>
+          )}
+
+          {(mode === "WEBSITE" || mode === "YOUTUBE") && (
+            <div className="grid gap-4">
+              <Field
+                label={mode === "WEBSITE" ? "Page link" : "Video link"}
+                htmlFor="source-url"
+                hint={
+                  mode === "YOUTUBE"
+                    ? "The video needs captions; that's what gets read."
+                    : "Articles and docs pages work best."
+                }
+              >
+                <Input
+                  id="source-url"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  placeholder={
+                    mode === "WEBSITE"
+                      ? "https://example.com/article"
+                      : "https://youtube.com/watch?v=..."
+                  }
+                  type="url"
+                />
+              </Field>
+              <Field label="Title" htmlFor="import-title" optional>
+                <Input
+                  id="import-title"
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="A name you'll recognise"
+                  maxLength={200}
+                />
+              </Field>
+            </div>
+          )}
+
+          {(mode === "TEXT" || mode === "MARKDOWN") && (
+            <div className="grid gap-4">
+              <Field label="Title" htmlFor="source-title">
+                <Input
+                  id="source-title"
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="Chapter 2 notes"
+                  maxLength={200}
+                />
+              </Field>
+              <Field label={mode === "TEXT" ? "Notes" : "Markdown"} htmlFor="source-content">
+                <Textarea
+                  id="source-content"
+                  value={content}
+                  onChange={(event) => setContent(event.target.value)}
+                  placeholder={
+                    mode === "TEXT"
+                      ? "Paste or type your notes here"
+                      : "# Heading\n\nPaste Markdown here"
+                  }
+                  className="min-h-44"
+                />
+              </Field>
+            </div>
+          )}
+
+          {mutation.error && (
+            <p role="alert" className="text-sm text-danger">
+              {mutation.error.message}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!canSubmit}>
+              {mutation.isPending && <LoaderCircle className="animate-spin" />}
+              {submitLabel[mode]}
+            </Button>
           </div>
-        </Tabs>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error.message}
-          </p>
-        )}
-        <Button
-          className="mt-5 w-full"
-          disabled={
-            mutation.isPending ||
-            (mode === "PDF"
-              ? !file
-              : mode === "TEXT" || mode === "MARKDOWN"
-                ? !title.trim() || !content.trim()
-                : !url.trim())
-          }
-          onClick={() => mutation.mutate()}
-        >
-          {mutation.isPending && <LoaderCircle className="animate-spin" />} Add{" "}
-          {mode === "PDF"
-            ? "PDF"
-            : mode === "WEBSITE"
-              ? "website"
-              : mode === "YOUTUBE"
-                ? "video"
-                : "source"}
-        </Button>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function TextForm({
-  title,
-  setTitle,
-  content,
-  setContent,
-  placeholder,
-}: {
-  title: string;
-  setTitle: (value: string) => void;
-  content: string;
-  setContent: (value: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="source-title">Title</Label>
-        <Input
-          id="source-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Chapter notes"
-          maxLength={200}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="source-content">Content</Label>
-        <Textarea
-          id="source-content"
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
-          placeholder={placeholder}
-          className="min-h-44"
-        />
-      </div>
-    </div>
-  );
-}
-
-function UrlForm({
-  label,
-  value,
-  setValue,
-  title,
-  setTitle,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  setValue: (value: string) => void;
-  title: string;
-  setTitle: (value: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="source-url">{label}</Label>
-        <Input
-          id="source-url"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          placeholder={placeholder}
-          type="url"
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="import-title">
-          Title{" "}
-          <span className="font-normal text-muted-foreground">(optional)</span>
-        </Label>
-        <Input
-          id="import-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="A useful display title"
-          maxLength={200}
-        />
-      </div>
-    </div>
+        </form>
+      </Modal>
+    </>
   );
 }
